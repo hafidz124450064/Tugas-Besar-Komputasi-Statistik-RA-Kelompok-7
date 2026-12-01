@@ -47,7 +47,7 @@ Karena keterbatasan respons survei (hanya 40 dari 120 mahasiswa), metode *jackkn
 4. Jalankan script dari atas ke bawah untuk mereproduksi hasil.
 
 ## 👥 Anggota Kelompok 7 (Kelas RA)
-*   Anash Tasya Ausyaqila (124450052)
+*   Anash Tasya Ausyaqila (124450050)
 *   Daffa Kharisma Adzana (124450061)
 *   Hafidz Wahdiansyah (124450064)
 *   Ni Made Okta Viola Darma P. (124450005)
