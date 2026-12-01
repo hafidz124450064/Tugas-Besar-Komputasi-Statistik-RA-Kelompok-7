@@ -1,4 +1,4 @@
-# Penerapan Metode Jackknife untuk Menaksir Rata-rata Pengeluaran Bulanan dan Hubungan Jam Belajar dengan IPK
+# PENERAPAN METODE JACKKNIFE UNTUK MENAKSIR RATA-RATA PENGELUARAN BULANAN DAN HUBUNGAN JAM BELAJAR DENGAN IPK MAHASISWA PROGRAM STUDI SAINS DATA ITERA ANGKATAN 2024
 
 Repositori ini berisi *source code*, dataset, dan laporan tugas besar untuk mata kuliah **Komputasi Statistik**. Penelitian ini menggunakan teknik *resampling* **Jackknife** untuk menaksir parameter statistik dari sampel berukuran kecil yang diambil dari populasi terhingga.
 
