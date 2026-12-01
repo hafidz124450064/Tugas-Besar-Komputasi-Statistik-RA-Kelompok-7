@@ -37,7 +37,8 @@ Karena keterbatasan respons survei (hanya 40 dari 120 mahasiswa), metode *jackkn
 ## 📂 Struktur Repositori
 *   `data/` : Berisi dataset mentah (CSV) hasil kuesioner dan dataset yang sudah di proccessing.
 *   `scripts/` : Berisi *source code* R untuk proses *resampling* dan analisis.
-*   `laporan/` : Dokumen laporan lengkap (PDF) dan *slide* presentasi (PPT).
+*   `laporan/` : Dokumen laporan lengkap (PDF) , *slide* presentasi (PPT) dan Poster Analisis(PDF/JPG).
+*   `video/` : Berisi video yang mengenalkan Tugas besar / alur pengerjaan.
 *   `README.md` : Dokumentasi proyek ini.
 
 ## 🚀 Cara Menjalankan Script 
