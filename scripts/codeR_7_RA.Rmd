@@ -1,0 +1,351 @@
+---
+title: "Penerapan Metode Jackknife untuk Menaksir Rata-rata Pengeluaran Bulanan dan
+  Hubungan Jam Belajar dengan IPK Mahasiswa Program Studi Sains Data ITERA Angkatan
+  2024"
+author: Kelompok ... (Ni Made Okta Viola, Anash Tasya Ausyaqila, Daffa Kharisma Adzana,
+  Hafidz Wahdiansyah)
+date: "`r Sys.Date()`"
+output:
+  word_document:
+    toc: true
+  html_document:
+    toc: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+# Persiapan
+
+Letakkan file `dataset_jackknife_bersih.csv` di folder yang sama dengan file ini. Jika dijalankan di RStudio sebagai skrip biasa: menu *Session \> Set Working Directory \> To Source File Location*.
+
+```{r persiapan}
+options(scipen = 999)   # supaya angka besar tidak tampil dalam bentuk 1e+06
+
+data <- read.csv("dataset_jackknife_bersih.csv")
+
+N <- 120                # ukuran populasi (mahasiswa Sains Data angkatan 2024)
+n <- nrow(data)         # ukuran sampel (jumlah responden)
+
+cat("Ukuran populasi (N)   :", N, "\n")
+cat("Ukuran sampel (n)     :", n, "\n")
+cat("Tingkat respons       :", round(100 * n / N, 1), "%\n")
+
+# Ambil kolom-kolom yang akan dipakai sebagai vektor
+pengeluaran <- data$pengeluaran    # rupiah per bulan
+uang_saku   <- data$uang_saku      # rupiah per bulan
+jam_belajar <- data$jam_belajar    # jam per minggu
+ipk         <- data$ipk
+```
+
+# Melihat Data
+
+```{r lihat_data}
+head(data)          # 6 baris pertama
+str(data)           # jenis tiap kolom
+summary(data)       # ringkasan tiap kolom
+sum(is.na(data))    # jumlah data kosong (harus 0)
+```
+
+# Statistik Deskriptif
+
+```{r deskriptif}
+# Rata-rata dan simpangan baku variabel utama
+cat("Pengeluaran : rata-rata", mean(pengeluaran), "| SD", sd(pengeluaran), "\n")
+cat("Jam belajar : rata-rata", mean(jam_belajar), "| SD", sd(jam_belajar), "\n")
+cat("IPK         : rata-rata", mean(ipk), "| SD", sd(ipk), "\n")
+
+# Jumlah responden per kategori
+table(data$jenis_kelamin)
+table(data$tempat_tinggal)
+
+# Rata-rata pengeluaran per tempat tinggal (asrama hanya 2 orang, tidak ditafsirkan)
+mean(pengeluaran[data$tempat_tinggal == "Kos"])
+mean(pengeluaran[data$tempat_tinggal == "Rumah"])
+```
+
+```{r grafik_deskriptif}
+# Histogram pengeluaran
+hist(pengeluaran / 1000000, breaks = 10, col = "steelblue", border = "white",
+     main = "Sebaran Pengeluaran Bulanan", xlab = "Pengeluaran (juta Rp)", ylab = "Frekuensi")
+
+# Diagram pencar jam belajar dan IPK, lengkap dengan garis regresi
+plot(jam_belajar, ipk, pch = 19, col = "tomato",
+     main = "Jam Belajar dan IPK", xlab = "Jam belajar per minggu", ylab = "IPK")
+abline(lm(ipk ~ jam_belajar), lwd = 2)
+```
+
+# Keterwakilan Sampel (Jenis Kelamin)
+
+Apakah komposisi responden mirip dengan komposisi populasi?
+
+```{r keterwakilan}
+jumlah_populasi <- c(56, 64)                         # laki-laki, perempuan (N = 120)
+jumlah_responden <- c(sum(data$jenis_kelamin == "Laki-laki"),
+                      sum(data$jenis_kelamin == "Perempuan"))
+
+tabel_gender <- data.frame(
+  Jenis_kelamin    = c("Laki-laki", "Perempuan"),
+  Populasi         = jumlah_populasi,
+  Persen_populasi  = round(100 * jumlah_populasi / sum(jumlah_populasi), 1),
+  Responden        = jumlah_responden,
+  Persen_responden = round(100 * jumlah_responden / sum(jumlah_responden), 1)
+)
+tabel_gender
+
+# Uji kesesuaian: p-value besar berarti komposisi responden tidak berbeda nyata dari populasi
+chisq.test(jumlah_responden, p = jumlah_populasi / sum(jumlah_populasi))
+```
+
+# Jackknife Langkah demi Langkah: Rata-rata Pengeluaran
+
+Ide jackknife: hapus satu responden, hitung ulang statistiknya, lalu ulangi untuk semua responden.
+
+```{r jackknife_rata2}
+# Langkah 1: hitung rata-rata dari seluruh responden
+theta_hat <- mean(pengeluaran)
+
+# Langkah 2: hapus responden ke-i, hitung rata-rata sisanya (ulangi untuk i = 1 sampai n)
+theta_i <- numeric(n)                   # tempat menyimpan n hasil
+for (i in 1:n) {
+  theta_i[i] <- mean(pengeluaran[-i])   # [-i] artinya "semua kecuali ke-i"
+}
+
+# Langkah 3: rata-rata dari semua hasil hapus-satu
+theta_dot <- mean(theta_i)
+
+# Langkah 4: bias dan estimasi terkoreksi bias
+bias       <- (n - 1) * (theta_dot - theta_hat)
+theta_jack <- theta_hat - bias
+
+# Langkah 5: galat baku (standard error) jackknife
+se <- sqrt((n - 1) / n * sum((theta_i - theta_dot)^2))
+
+# Langkah 6: selang kepercayaan 95% memakai distribusi t
+t_kritis    <- qt(0.975, df = n - 1)
+batas_bawah <- theta_jack - t_kritis * se
+batas_atas  <- theta_jack + t_kritis * se
+
+cat("Rata-rata semua responden :", theta_hat, "\n")
+cat("Bias                      :", bias, "\n")
+cat("Galat baku jackknife      :", se, "\n")
+cat("Selang kepercayaan 95%    :", batas_bawah, "sampai", batas_atas, "\n")
+
+# Validasi: untuk rata-rata, hasilnya harus sama dengan rumus biasa
+cat("\nGalat baku rumus biasa (s / akar n):", sd(pengeluaran) / sqrt(n), "\n")
+t.test(pengeluaran)$conf.int
+```
+
+## Koreksi Populasi Terhingga (FPC)
+
+Sampel mencakup sekitar sepertiga populasi, sehingga ketidakpastian sebenarnya sedikit lebih kecil.
+
+```{r fpc}
+faktor_koreksi <- sqrt(1 - n / N)
+se_fpc <- se * faktor_koreksi
+
+cat("Faktor koreksi            :", faktor_koreksi, "\n")
+cat("Galat baku dengan FPC     :", se_fpc, "\n")
+cat("Selang 95% dengan FPC     :", theta_jack - t_kritis * se_fpc, "sampai",
+                                   theta_jack + t_kritis * se_fpc, "\n")
+```
+
+## Responden yang Paling Berpengaruh
+
+```{r pengaruh}
+# Pengaruh = rata-rata semua - rata-rata tanpa responden ke-i
+pengaruh <- theta_hat - theta_i
+
+urutan <- order(abs(pengaruh), decreasing = TRUE)     # urutkan dari yang terbesar
+tabel_pengaruh <- data.frame(Responden = urutan[1:5],
+                             Pengeluaran = pengeluaran[urutan[1:5]],
+                             Pengaruh = pengaruh[urutan[1:5]])
+tabel_pengaruh
+
+barplot(pengaruh / 1000, names.arg = 1:n, col = "steelblue", border = NA,
+        main = "Pengaruh Tiap Responden terhadap Rata-rata Pengeluaran",
+        xlab = "Responden ke-i", ylab = "Selisih (ribu Rp)")
+
+hist(theta_i / 1000000, breaks = 12, col = "tomato", border = "white",
+     main = "Sebaran Rata-rata Hapus-Satu", xlab = "Rata-rata (juta Rp)")
+abline(v = theta_hat / 1000000, lty = 2, lwd = 2)
+```
+
+# Membuat Fungsi agar Tidak Mengulang Langkah 3 sampai 6
+
+Setelah paham langkahnya, langkah 3 sampai 6 kita bungkus menjadi satu fungsi. Fungsi ini menerima estimasi dari seluruh data (`theta_hat`) dan semua hasil hapus-satu (`theta_i`).
+
+```{r fungsi}
+hitung_jackknife <- function(theta_hat, theta_i) {
+  n <- length(theta_i)
+  theta_dot  <- mean(theta_i)
+  bias       <- (n - 1) * (theta_dot - theta_hat)
+  theta_jack <- theta_hat - bias
+  se         <- sqrt((n - 1) / n * sum((theta_i - theta_dot)^2))
+  t_kritis   <- qt(0.975, df = n - 1)
+
+  data.frame(Estimasi   = theta_hat,
+             Bias       = bias,
+             Terkoreksi = theta_jack,
+             SE         = se,
+             CI_bawah   = theta_jack - t_kritis * se,
+             CI_atas    = theta_jack + t_kritis * se)
+}
+
+# Uji: harus memberi hasil sama dengan perhitungan langkah demi langkah di atas
+hasil_rata2 <- hitung_jackknife(theta_hat, theta_i)
+hasil_rata2
+```
+
+# Variansi Pengeluaran (Contoh Koreksi Bias)
+
+Variansi dengan pembagi n cenderung menaksir terlalu kecil (bias). Jackknife mengoreksinya.
+
+```{r variansi}
+# Variansi pembagi n: rata-rata dari kuadrat selisih terhadap rata-rata
+variansi_n <- function(x) mean((x - mean(x))^2)
+
+var_hat <- variansi_n(pengeluaran)
+var_i <- numeric(n)
+for (i in 1:n) {
+  var_i[i] <- variansi_n(pengeluaran[-i])
+}
+
+hasil_var <- hitung_jackknife(var_hat, var_i)
+hasil_var
+
+# Validasi: estimasi terkoreksi harus sama dengan var() bawaan R (pembagi n - 1)
+cat("Terkoreksi jackknife :", hasil_var$Terkoreksi, "\n")
+cat("var() bawaan R       :", var(pengeluaran), "\n")
+cat("Simpangan baku terkoreksi:", sqrt(hasil_var$Terkoreksi), "\n")
+```
+
+# Korelasi Jam Belajar dan IPK
+
+Korelasi tidak boleh keluar dari rentang -1 sampai 1, jadi jackknife dilakukan pada skala yang disebut transformasi Fisher z, lalu hasilnya dikembalikan ke skala korelasi.
+
+```{r korelasi}
+# Dua fungsi kecil untuk berpindah skala (rumus transformasi Fisher)
+ke_z    <- function(r) 0.5 * log((1 + r) / (1 - r))
+balik_r <- function(z) (exp(2 * z) - 1) / (exp(2 * z) + 1)
+
+# Langkah 1: korelasi seluruh responden
+r_hat <- cor(jam_belajar, ipk)
+z_hat <- ke_z(r_hat)
+
+# Langkah 2: hapus satu responden, hitung korelasi sisanya
+z_i <- numeric(n)
+r_i <- numeric(n)
+for (i in 1:n) {
+  r_i[i] <- cor(jam_belajar[-i], ipk[-i])
+  z_i[i] <- ke_z(r_i[i])
+}
+
+# Langkah 3: jackknife pada skala z, lalu kembalikan ke skala r
+hasil_z <- hitung_jackknife(z_hat, z_i)
+r_bawah <- balik_r(hasil_z$CI_bawah)
+r_atas  <- balik_r(hasil_z$CI_atas)
+
+cat("Korelasi (r)                 :", r_hat, "\n")
+cat("Selang 95% jackknife         :", r_bawah, "sampai", r_atas, "\n")
+cat("Rentang r saat 1 responden dihapus:", min(r_i), "sampai", max(r_i), "\n")
+
+# Pembanding: uji korelasi bawaan R
+cor.test(jam_belajar, ipk)
+```
+
+Jika selang kepercayaan tidak mencakup 0, ada indikasi hubungan yang nyata pada sampel ini. Korelasi bukan sebab-akibat.
+
+# Slope Regresi (IPK terhadap Jam Belajar)
+
+```{r slope}
+# Langkah 1: slope dari seluruh responden
+model <- lm(ipk ~ jam_belajar)
+slope_hat <- coef(model)[2]
+
+# Langkah 2: hapus satu responden, hitung ulang slope
+slope_i <- numeric(n)
+for (i in 1:n) {
+  model_i <- lm(ipk ~ jam_belajar, data = data[-i, ])
+  slope_i[i] <- coef(model_i)[2]
+}
+
+# Langkah 3: hitung jackknife
+hasil_slope <- hitung_jackknife(slope_hat, slope_i)
+hasil_slope
+
+# Pembanding: selang kepercayaan slope dari regresi biasa
+confint(model)[2, ]
+summary(model)$r.squared      # R kuadrat
+```
+
+# Rasio Pengeluaran terhadap Uang Saku
+
+Rasio adalah contoh statistik yang rumus galat bakunya tidak sederhana, sehingga jackknife berguna.
+
+```{r rasio}
+rasio_hat <- mean(pengeluaran) / mean(uang_saku)
+
+rasio_i <- numeric(n)
+for (i in 1:n) {
+  rasio_i[i] <- mean(pengeluaran[-i]) / mean(uang_saku[-i])
+}
+
+hasil_rasio <- hitung_jackknife(rasio_hat, rasio_i)
+hasil_rasio
+```
+
+# Tabel Ringkasan
+
+```{r ringkasan}
+tabel <- rbind(hasil_rata2, hasil_var, hasil_slope, hasil_rasio)
+rownames(tabel) <- c("Rata-rata pengeluaran", "Variansi pengeluaran",
+                     "Slope IPK ~ jam belajar", "Rasio pengeluaran/uang saku")
+round(tabel, 4)
+```
+
+```{r}
+# Angka pelengkap untuk Bab IV
+cat("Rentang rata-rata hapus-satu:", min(theta_i), "sampai", max(theta_i), "\n")
+cat("Rata-rata tanpa responden ke-12:", mean(pengeluaran[-12]), "\n")
+cat("Penurunan (%):", 100 * (mean(pengeluaran) - mean(pengeluaran[-12])) / mean(pengeluaran), "\n")
+cat("Koefisien variasi (%):", 100 * sd(pengeluaran) / mean(pengeluaran), "\n")
+cat("Galat baku relatif rata-rata (%):", 100 * se / theta_hat, "\n")
+cat("Galat baku relatif dengan FPC (%):", 100 * se_fpc / theta_hat, "\n")
+cat("Penyempitan selang karena FPC (%):", 100 * (1 - faktor_koreksi), "\n")
+
+# Responden yang paling berpengaruh terhadap korelasi (pada skala z)
+pengaruh_z <- z_hat - z_i
+urut_z <- order(abs(pengaruh_z), decreasing = TRUE)[1:3]
+data.frame(Responden = urut_z, Jam = jam_belajar[urut_z], IPK = ipk[urut_z],
+           r_tanpa_responden = r_i[urut_z])
+```
+
+# Keterbatasan: Jackknife pada Median
+
+Median adalah statistik yang tidak mulus, sehingga jackknife tidak cocok. Kita bandingkan dengan bootstrap.
+
+```{r median}
+median_hat <- median(pengeluaran)
+
+median_i <- numeric(n)
+for (i in 1:n) {
+  median_i[i] <- median(pengeluaran[-i])
+}
+cat("Median seluruh data:", median_hat, "\n")
+cat("Nilai median hasil hapus-satu yang berbeda-beda:", unique(median_i), "\n")
+cat("Galat baku jackknife:", hitung_jackknife(median_hat, median_i)$SE, "\n")
+
+# Bootstrap: ambil sampel acak dengan pengembalian, hitung median, ulangi 1000 kali
+set.seed(123)
+median_boot <- numeric(1000)
+for (b in 1:1000) {
+  sampel_boot <- sample(pengeluaran, size = n, replace = TRUE)
+  median_boot[b] <- median(sampel_boot)
+}
+cat("Galat baku bootstrap:", sd(median_boot), "\n")
+```
+
+Semua hasil hapus-satu bernilai sama sehingga galat baku jackknife menjadi 0, padahal bootstrap memberi nilai yang jelas lebih besar dari 0. Inilah keterbatasan jackknife pada median.
