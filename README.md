@@ -35,10 +35,10 @@ Karena keterbatasan respons survei (hanya 40 dari 120 mahasiswa), metode *jackkn
 *   **Keterbatasan:** Metode *jackknife* gagal menaksir galat baku pada **median** karena sifat statistik tersebut yang tidak mulus (*non-smooth*).
 
 ## 📂 Struktur Repositori
-*   `data/` : Berisi dataset mentah (CSV) hasil kuesioner dan dataset yang sudah di proccessing.
-*   `scripts/` : Berisi *source code* R untuk proses *resampling* dan analisis.
-*   `laporan/` : Dokumen laporan lengkap (PDF) , *slide* presentasi (PPT/PDF) dan Poster Analisis(PDF/JPG).
-*   `video/` : Berisi video yang mengenalkan Tugas besar / alur pengerjaan.
+*   `data/` : Berisi dataset mentah (CSV) hasil kuesioner dan dataset yang sudah bersih.
+*   `scripts/` : Berisi *source code* R untuk proses *resampling* dan analisis(codeR_7_RA.Rmd).
+*   `laporan/` : Dokumen laporan lengkap (Laporan_7_RA.pdf) , *slide* presentasi (PPT_7_RA.pdf) dan Poster Analisis(Poster_7_RA.pdf).
+*   `video/` : Berisi video yang mengenalkan Tugas besar / alur pengerjaan (Video_7_RA.mp4).
 *   `README.md` : Dokumentasi proyek ini.
 
 ## 🚀 Cara Menjalankan Script 
